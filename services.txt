@@ -1,0 +1,7 @@
+
+Name      Status StartType
+----      ------ ---------
+sysmon64 Running Automatic
+WazuhSvc Running Automatic
+
+
