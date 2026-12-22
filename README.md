@@ -9,7 +9,7 @@
 [![Rule replay](https://img.shields.io/badge/Offline_rule_tests-6_passed-087f69?style=flat-square)](DETECTIONS.md)
 [![Case status](https://img.shields.io/badge/Registry_case-open-b45309?style=flat-square)](CASE.md)
 
-[Build the lab](SETUP.md) · [One-click startup](#one-click-startup) · [Detection lab](DETECTIONS.md) · [Investigation](CASE.md) · [Evidence](assets/)
+[Build the lab](SETUP.md) · [One-click startup](#one-click-startup) · [Detection lab](DETECTIONS.md) · [Threat intel](#external-threat-intelligence) · [Investigation](CASE.md) · [Evidence](assets/)
 
 </div>
 
@@ -29,6 +29,7 @@ https://github.com/user-attachments/assets/a0ac889f-1a22-4862-8d96-a974a56a2674
 | Two operating systems | Windows runs alongside a monitored Kali WSL instance. Ubuntu hosts the Compose project. | [Agent inventory](assets/02-agents.png) |
 | Evidence-based triage | I separated the scheduled scan time from the unknown deletion time and kept attribution open. | [Case timeline](CASE.md) |
 | Detection engineering | A custom HKLM deletion rule ships with one positive and five negative test cases. | [Offline replay](replay.py) |
+| Threat intelligence | Seven sources support file, URL, network and campaign triage. | [Source guide](#external-threat-intelligence) |
 | Benchmark review | The Windows Enterprise benchmark was applied to a Home endpoint. I flagged applicability before recommending changes. | [Policy breakdown](assets/10-sca.png) |
 
 ## Architecture
@@ -77,6 +78,28 @@ After installation, extract the repository, keep both launcher files together an
 [Sanitized startup log](startup-evidence.txt) · [Launcher settings and timeout behavior](SETUP.md#daily-startup) · [Windows service proof](services.txt)
 
 The original run used a machine-specific path. The portable version passed syntax validation. A fresh WSL launch remains unverified.
+
+## External threat intelligence
+
+I added seven external sources to help investigate indicators of compromise (IOCs). An intelligence source provides context for an observable such as an IP address, domain, URL or file hash. I compare that context with local endpoint activity before deciding whether to escalate.
+
+**Status** · The lab owner reports verifying all seven sources live. The [Wazuh IOC snapshot](assets/11-ioc.png) shows aggregate matches. It does not identify which external services responded.
+
+| Source | Intelligence provided | Question during triage |
+|---|---|---|
+| [VirusTotal](https://docs.virustotal.com/reference/overview) | File hash, URL, domain and IP reputation | Has this process hash been flagged, and when was it last analyzed? |
+| [AbuseIPDB](https://www.abuseipdb.com/) | IP abuse reports and confidence scores | How recent are reports about this source IP? |
+| [AlienVault OTX](https://otx.alienvault.com/) | Community threat reports called pulses | Does a published campaign mention this indicator? |
+| [GreyNoise](https://docs.greynoise.io/docs/understanding-greynoise-data-sets) | Internet-wide scanning activity | Has this source IP been observed scanning broadly? |
+| [Shodan](https://www.shodan.io/) | Publicly visible services and device information | Does the observed service match the expected exposure of a lab-owned asset? |
+| [MISP](https://www.misp-project.org/) | Shared threat events, attributes and relationships | Has a trusted sharing partner linked this indicator to another event? |
+| [URLhaus](https://urlhaus.abuse.ch/) | URLs associated with malware distribution | Has this exact URL been reported as a malware delivery location? |
+
+### Example triage workflow
+
+The dashboard recorded **two DNS-name matches and one process hash match**. For the hash, start with an existing reputation report and compare it with the local executable path, signer and parent process. For DNS, check the domain against campaign reporting. If a full URL is available, check that specific path before treating a shared hosting domain as malicious.
+
+These observations remain separate from the [registry deletion case](CASE.md). No causal link was established.
 
 ## Detection lab
 
