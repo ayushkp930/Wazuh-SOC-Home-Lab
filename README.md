@@ -2,9 +2,11 @@
 
 **Windows 11 + Kali Linux on WSL · Wazuh agents 5.0.0 · 21 December 2026**
 
-I built a two-endpoint lab to practice security monitoring and alert triage. This walkthrough follows a cluster of Windows registry deletions from the fleet overview to the underlying findings.
+I built a two-endpoint lab to practice security monitoring and alert triage. I traced a Windows registry deletion from the fleet overview to the Wazuh rule and its MITRE ATT&CK mappings.
 
 ## Video walkthrough
+
+https://github.com/user-attachments/assets/a0ac889f-1a22-4862-8d96-a974a56a2674
 
 [Watch the 60-second demo · MP4, 1080p](assets/walkthrough.mp4)
 
