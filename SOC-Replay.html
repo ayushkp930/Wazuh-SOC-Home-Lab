@@ -1,0 +1,138 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Wazuh SOC Lab | Incident Replay</title>
+<style>:root{color-scheme:dark}body{margin:0;background:#060e1b;display:grid;place-items:center;min-height:100vh}#soc-autoplay{width:min(960px,98vw);margin:10px auto;box-shadow:0 12px 80px #0006}i[data-lucide]{font:normal 25px/1.1 "Segoe UI Symbol",sans-serif;color:var(--focus)}.brand i{color:var(--panel)}.on i{color:var(--go)}.flag i{color:var(--warn)}@media(min-width:760px) and (max-height:880px){#soc-autoplay{zoom:.85}}@media(min-width:760px) and (max-height:750px){#soc-autoplay{zoom:.74}}</style><body><div id="soc-autoplay">
+<style>
+#soc-autoplay{--base:light-dark(#f2f6fb,#091222);--panel:light-dark(#fff,#111e31);--ink:light-dark(#10263f,#eef5ff);--dim:light-dark(#4a637d,#a4b9d3);--line:light-dark(#d3dfea,#2a3d56);--focus:light-dark(#0759b5,#72b9ff);--go:light-dark(#006859,#4be2bf);--warn:light-dark(#9b4c00,#ffbd63);color:var(--ink);background:var(--base);font:14px/1.5 system-ui,sans-serif;border-radius:18px;overflow:hidden;container-type:inline-size}
+#soc-autoplay *{box-sizing:border-box}
+#soc-autoplay :is(header,footer,.top,.flex,.tools,.pair){display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#soc-autoplay :is(header,footer,.top,.pair){justify-content:space-between}
+#soc-autoplay header,#soc-autoplay footer{padding:15px 20px;background:var(--panel)}
+#soc-autoplay header{border-bottom:1px solid var(--line);padding-right:65px}
+#soc-autoplay .brand{display:grid;place-items:center;width:38px;height:38px;background:var(--focus);color:var(--panel);border-radius:11px}
+#soc-autoplay .brand svg{width:23px;height:23px}
+#soc-autoplay strong{font-weight:650}
+#soc-autoplay small,#soc-autoplay .mono{font:12px/1.55 ui-monospace,Consolas,monospace;color:var(--dim)}
+#soc-autoplay .tag{color:var(--go);font:600 11px ui-monospace,monospace;letter-spacing:1px;background:color-mix(in srgb,var(--go) 10%,transparent);padding:7px 10px;border-radius:20px}
+#soc-autoplay button{cursor:pointer;background:var(--panel);color:var(--ink);border:1px solid var(--line);font:inherit;font-weight:550;padding:9px 14px;border-radius:9px;min-height:42px}
+#soc-autoplay button:hover{border-color:var(--focus);color:var(--focus)}
+#soc-autoplay button:disabled{opacity:.45;cursor:default}
+#soc-autoplay .run{background:var(--focus);color:var(--panel);border-color:var(--focus)}
+#soc-autoplay .run:hover{filter:brightness(1.09)}
+#soc-autoplay nav{display:flex;gap:5px;padding:14px 20px 0}
+#soc-autoplay nav button{flex:1;border:0;border-radius:0;border-top:3px solid var(--line);background:transparent;color:var(--dim);font-size:12px;padding:7px 1px}
+#soc-autoplay nav .done{border-color:var(--go)}
+#soc-autoplay nav .now{border-color:var(--focus);color:var(--focus);font-weight:700}
+#soc-autoplay section{padding:16px 20px}
+#soc-autoplay .head{font-size:clamp(20px,3.3cqw,29px);letter-spacing:-.7px;font-weight:650}
+#soc-autoplay .story{color:var(--dim);margin-top:4px}
+#soc-autoplay .map{position:relative;isolation:isolate;display:grid;grid-template-columns:1fr 1.13fr 1fr;gap:20px 9%;align-items:center;background:radial-gradient(circle,var(--line) .85px,transparent 1px);background-size:16px 16px;padding:24px 2%;margin:13px 0}
+#soc-autoplay .wire{position:absolute;width:100%;height:100%;inset:0;z-index:-1;overflow:visible}
+#soc-autoplay .node{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;min-height:109px;padding:10px 4px;border-radius:13px;background:var(--panel);border:1px solid var(--line);box-shadow:0 5px 12px color-mix(in srgb,var(--ink) 4%,transparent)}
+#soc-autoplay .node svg{width:25px;height:25px;color:var(--dim);margin-bottom:3px}
+#soc-autoplay .node small{font-size:11px;overflow-wrap:anywhere}
+#soc-autoplay .node.on :is(svg,small){color:var(--go)}
+#soc-autoplay .core{grid-row:1/3;grid-column:2;min-height:150px;border-color:var(--focus);box-shadow:0 0 0 6px color-mix(in srgb,var(--focus) 9%,transparent)}
+#soc-autoplay .core svg{width:36px;height:36px;color:var(--focus)}
+#soc-autoplay .node.flag{border-color:var(--warn)}
+#soc-autoplay .flag :is(small,svg){color:var(--warn)!important}
+#soc-autoplay article{background:var(--panel);border-radius:13px;border:1px solid var(--line);padding:14px 17px;overflow-wrap:anywhere}
+#soc-autoplay .pair{padding:7px 0;border-bottom:1px solid var(--line);gap:4px 12px}
+#soc-autoplay .pair:last-child{border:0;padding-bottom:0}
+#soc-autoplay .pair span{color:var(--dim)}
+#soc-autoplay .focus{color:var(--focus);font-size:12px;font-weight:650;letter-spacing:1px;text-transform:uppercase;margin-bottom:5px}
+#soc-autoplay footer{border-top:1px solid var(--line)}
+#soc-autoplay .answers{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+#soc-autoplay .reply{margin-top:10px;color:var(--warn)}
+#soc-autoplay .reply.ok{color:var(--go)}
+#soc-autoplay .answers button[aria-pressed=true]{border-color:var(--focus);color:var(--focus)}
+#soc-autoplay .dotflow{stroke-dasharray:3 28;stroke-linecap:round;animation:socPulse 2.4s linear 2}
+@keyframes socPulse{to{stroke-dashoffset:-155}}
+@container(max-width:550px){#soc-autoplay section{padding:12px}#soc-autoplay nav{padding:12px 9px 0;gap:3px}#soc-autoplay .map{gap:12px 5%;padding:15px 0;grid-template-columns:1fr 1fr 1fr}#soc-autoplay .node{font-size:12px;min-height:111px}#soc-autoplay .core{min-height:155px}#soc-autoplay .node small{font:11px/1.3 system-ui}#soc-autoplay nav button{font-size:11px}#soc-autoplay footer{padding:12px}#soc-autoplay .tools{gap:6px}#soc-autoplay button{padding:9px 10px;min-height:44px}#soc-autoplay header{padding-left:12px}#soc-autoplay .pair{font-size:13px}#soc-autoplay .pair strong{max-width:100%}}
+@media(prefers-reduced-motion:reduce){#soc-autoplay .dotflow{animation:none}}
+</style>
+<header><div class="flex"><div class="brand"><i data-lucide="shield-check">&#10003;</i></div><div><strong>Wazuh SOC Home Lab</strong><br><small>INCIDENT REPLAY / 001</small></div></div><span class="tag">SIMULATION</span></header>
+<nav aria-label="Replay chapters"></nav>
+<section>
+<div aria-live="polite"><div class="top"><div class="head"></div><small class="stamp"></small></div><div class="story"></div></div>
+<div class="map">
+<svg class="wire" role="img" aria-label="Windows and Kali agents send telemetry to Wazuh. The dashboard shows findings. Threat intelligence provides separate context."></svg>
+<div class="node"><i data-lucide="monitor">&#8862;</i><strong>Windows 11</strong><small></small></div>
+<div class="node core"><i data-lucide="shield-check">&#10003;</i><strong>Wazuh</strong><small></small></div>
+<div class="node"><i data-lucide="panels-top-left">&#9638;</i><strong>Dashboard</strong><small></small></div>
+<div class="node"><i data-lucide="terminal">&gt;_</i><strong>Kali WSL</strong><small></small></div>
+<div class="node"><i data-lucide="globe">&#9678;</i><strong>Threat intel</strong><small></small></div>
+</div>
+<article></article>
+</section>
+<footer><small class="counter"></small><div class="tools"><button class="prev">← Back</button><button class="next">Next →</button><button class="run">▶ Start lab</button></div></footer>
+<script>
+(()=>{
+const root=document.getElementById('soc-autoplay'),q=x=>root.querySelector(x),nodes=[...root.querySelectorAll('.node')];
+const scenes=[
+['Boot','Start the lab with one click','21 DEC 2026','The launcher starts Docker Compose through Ubuntu WSL. Kali runs a separate monitoring agent.',['Launcher ready','Standby','Offline','Standby','7 sources'],'Warm start · recorded milestones',[['00:00','Docker Desktop running'],['00:02','Ubuntu · Compose up'],['01:18','3 containers healthy'],['01:19','Kali active · browser opens']]],
+['Agents','Both agents are online','21:08:34 IST','The manager receives endpoint events. The dashboard displays findings stored in the indexer.',['001 · active','Manager + indexer','2/2 active','002 · active','Available'],'Endpoint coverage · snapshot',[['Files monitored','7,268'],['Configuration checks','200 pass · 444 fail · 28 N/A'],['Applicable checks passed','31.056%'],['24-hour findings','11 high · 0 critical']]],
+['Alert','A service registry key is missing','MEDIUM','A scheduled scan found a missing Security subkey. The scan time does not establish when the deletion occurred.',['Registry event','FIM · syscheck','251 FIM hits','Active','Separate leads'],'Event record · agent 001',[['Event created','21:08:18.074 IST'],['Finding timestamp','21:08:23.822 IST'],['Registry path','HKLM › Services › webthreatdefusersvc_… › Security'],['Detection reason','Scheduled scan']]],
+['Rule','Which events match the custom rule?','T1112 · T1070','A built-in rule raised the finding. Change the synthetic input below to test a separate HKLM detection.',['FIM event','Rule selection','Test mode','Active','Separate leads'],'Custom selection · synthetic input',[]],
+['Intel','Threat intelligence check','3 IOC MATCHES','Two DNS matches and one process hash are separate leads. Select a source to explore its role.',['Process hash','IOC enrichment','2 DNS · 1 hash','Active','7 sources'],'Source explorer · no API calls',[]],
+['Decide','What is your triage decision?','CASE 001','The key is missing, but the process and user are unknown. Is there enough evidence to confirm an attack?',['Actor unknown','Evidence review','Case open','Active','Link unknown'],'Analyst decision',[['Known','Service Security subkey missing'],['Unknown','Exact deletion time · process · account']]]
+];
+const intel=[['VirusTotal','Compare the file hash reputation with its publisher and local path.'],['AbuseIPDB','Check recent abuse reports for the IP address.'],['AlienVault OTX','Look for links to reported campaigns.'],['GreyNoise','Check for broad internet scanning activity.'],['Shodan','Compare public lab services with the expected inventory.'],['MISP','Review related indicators shared by trusted partners.'],['URLhaus','Check the exact URL for reports of malware delivery.']];
+let pos=0,playing=false,timer,started=false,choice=0,answer=-1;
+const nav=q('nav'),article=q('article');
+nav.innerHTML=scenes.map((s,i)=>'<button data-jump="'+i+'">'+s[0]+'</button>').join('');
+function draw(){
+ const svg=q('.wire'),box=svg.getBoundingClientRect();
+ const centers=nodes.map(n=>{let b=n.getBoundingClientRect();return [b.left-box.left+b.width/2,b.top-box.top+b.height/2]});
+ const paths=[[0,1],[3,1],[1,2],[4,1]];
+ svg.innerHTML=paths.map(([a,b],i)=>{
+  let [x,y]=centers[a],[u,v]=centers[b],m=(x+u)/2,d='M'+x+' '+y+' C'+m+' '+y+' '+m+' '+v+' '+u+' '+v;
+  let active=pos===1&&i<3||[2,3].includes(pos)&&(i===0||i===2)||pos===4&&i>=2;
+  return '<path d="'+d+'" stroke="var(--line)" stroke-width="2" fill="none"/>'+(active?'<path class="dotflow" d="'+d+'" stroke="var('+(pos===2?'--warn':'--focus')+')" stroke-width="4" fill="none"/>':'')
+ }).join('')
+}
+function options(list,selected){return '<div class="answers">'+list.map((s,i)=>'<button data-opt="'+i+'" aria-pressed="'+(selected===i)+'">'+s+'</button>').join('')+'</div><div class="reply" aria-live="polite"></div>'}
+function feedback(){
+ const reply=q('.reply');if(!reply)return;
+ const selected=pos===5?answer:choice;
+ article.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===selected)));
+ let ok=true,txt='';
+ if(pos===3){
+ const fields=[['wazuh.fim','registry','deleted','HKLM'],['wazuh.fim','registry','modified','HKLM'],['wazuh.fim','registry','deleted','HKCU'],['wazuh.fim','file','deleted','—'],['other','registry','deleted','HKLM'],['wazuh.fim','registry','deleted','—']][choice];
+ ok=fields.every((v,i)=>v===['wazuh.fim','registry','deleted','HKLM'][i]);
+ txt=(ok?'✓ MATCH':'NO MATCH')+'  ·  '+fields.join('  /  ');
+ }else if(pos===4){txt=intel[choice][1]}
+ else if(answer>=0){ok=answer===1;txt=['The actor is unknown. Check the process history before confirming an attack.','✓ Keep the case open. Compare Sysmon records against service maintenance and sign-out logs.','No evidence confirms routine cleanup. Try again.'][answer];q('.stamp').textContent=ok?'OPEN · FOLLOW-UP':'REVIEW AGAIN'}
+ reply.classList.toggle('ok',ok);reply.textContent=txt
+}
+function controls(){
+ q('.prev').disabled=pos===0;q('.next').hidden=pos===5;
+ q('.run').textContent=pos===5?'↻ Replay':playing?'Ⅱ Pause':!started?'▶ Start lab':'▶ Auto play';
+ q('.counter').textContent='0'+(pos+1)+' / 06  ·  '+(pos===5?'Your decision':playing?'Auto replay':'Step by step')
+}
+function render(){
+ const [label,title,stamp,story,states,sub,rows]=scenes[pos];
+ q('.head').textContent=title;q('.stamp').textContent=stamp;q('.story').textContent=story;
+ [...nav.children].forEach((b,i)=>{b.className=i===pos?'now':i<pos?'done':'';b.setAttribute('aria-current',i===pos?'step':'false')});
+ nodes.forEach((n,i)=>{n.querySelector('small').textContent=states[i];n.classList.toggle('on',pos>0);n.classList.toggle('flag',(pos===2||pos===5)&&(i===0||i===2))});
+ article.innerHTML='<div class="focus">'+sub+'</div>'+rows.map(r=>'<div class="pair"><span>'+r[0]+'</span><strong>'+r[1]+'</strong></div>').join('')+(pos===3?options(['HKLM deletion','Modified','HKCU','File','Other dataset','No hive'],choice):pos===4?options(intel.map(i=>i[0]),choice):pos===5?options(['Confirm attack','Keep investigating','Close as safe'],answer):'');
+ feedback();controls();draw()
+}
+function stop(){clearTimeout(timer);playing=false;controls()}
+function move(i,auto=false){
+ clearTimeout(timer);pos=Math.max(0,Math.min(5,i));started=true;choice=0;answer=-1;playing=auto&&pos<5;render();
+ if(playing&&pos===3){
+  [1,2,0].forEach((v,i)=>setTimeout(()=>{if(playing&&pos===3&&token===timer){choice=v;feedback()}},2100*(i+1)))
+ }
+ if(playing&&pos===4){
+  intel.forEach((_,i)=>setTimeout(()=>{if(playing&&pos===4&&token===timer){choice=i;feedback()}},i*2100))
+ }
+ if(playing)timer=setTimeout(()=>move(pos+1,true),pos===0?5500:pos===4?14700:8500);const token=timer
+}
+nav.onclick=e=>{if(e.target.dataset.jump!==undefined)move(+e.target.dataset.jump)};
+article.onclick=e=>{if(e.target.dataset.opt===undefined)return;stop();if(pos===5)answer=+e.target.dataset.opt;else choice=+e.target.dataset.opt;feedback()};
+q('.prev').onclick=()=>move(pos-1);q('.next').onclick=()=>move(pos+1);
+q('.run').onclick=()=>{if(playing){stop();return}if(pos===5){move(0,true);return}if(!started){move(1,true);return}move(pos,true)};
+move(0,true);new ResizeObserver(draw).observe(q('.map'));
+})();
+</script>
+</div>
+</body></html>

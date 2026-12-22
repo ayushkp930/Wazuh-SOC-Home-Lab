@@ -15,11 +15,15 @@
 
 I built this home lab to answer a practical SOC question. **When a Windows service registry key disappears, what can I prove from the alert?** I used Wazuh to trace one finding from a fleet of two endpoints to its underlying fields, then wrote a detection exercise to test which events should match.
 
-## Watch the investigation
+## Incident replay
 
-https://github.com/user-attachments/assets/a0ac889f-1a22-4862-8d96-a974a56a2674
+![30-second SOC simulation showing startup, endpoint monitoring, a registry alert, rule testing, threat intelligence and triage](soc-replay.svg)
 
-[Open the 1080p MP4](assets/walkthrough.mp4) · 60 seconds · Six captioned dashboard captures with instrumental audio
+**What would you do with a missing registry key?** Follow the 30-second loop above, then try the case yourself.
+
+[Download the interactive simulation](https://github.com/ayushkp930/Wazuh-SOC-Home-Lab/raw/refs/heads/main/SOC-Replay.html) · [View source](SOC-Replay.html)
+
+Open the downloaded HTML file in your browser to test six sample events, explore seven intelligence sources and choose a triage decision. The simulation uses recorded lab observations and synthetic examples. It runs offline without contacting Wazuh or external APIs.
 
 ## What makes this lab different
 
