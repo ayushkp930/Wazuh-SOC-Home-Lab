@@ -1,0 +1,33 @@
+logsource:
+  product: lab-registry
+tags:
+  - attack.t1112
+falsepositives:
+  - Per-user service removal during sign-out
+  - Approved package maintenance
+level: medium
+status: experimental
+enabled: true
+detection:
+  condition: selection
+  selection: {"event.dataset":"wazuh.fim","event.category":"registry","event.action":"deleted","registry.hive":"HKLM"}
+metadata:
+  title: HKLM registry deletion observed by Wazuh FIM
+  author: ayushkp930
+  description: Flag machine-wide key deletions for correlation with service and process activity.
+  references:
+    - https://attack.mitre.org/techniques/T1112/
+  documentation: 'See DETECTIONS.md in Wazuh-SOC-Home-Lab'
+  supports:
+    - Windows
+mitre:
+  tactic:
+    id:
+      - TA0003
+    name:
+      - Persistence
+  technique:
+    id:
+      - T1112
+    name:
+      - Modify Registry

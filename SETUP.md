@@ -1,56 +1,149 @@
-# Deployment and verification
+# Build the lab | Windows 11, Ubuntu and Kali
 
-This guide reconstructs the lab layout. The dashboard confirmed both agents and the Windows service check ran locally. Docker and WSL were inaccessible from the verification shell, so the following deployment steps are a reproduction guide. Exact Compose settings and container versions remain unverified.
+[Home](README.md) · [Startup evidence](startup-evidence.txt) · [Detection lab](DETECTIONS.md)
 
-## 1. Prepare the host
+**Choose your starting point.** If the stack is installed and both agents are enrolled, skip to [Daily startup](#daily-startup). The build steps below reconstruct a fresh Wazuh 5.0.0 lab. The original launcher log establishes the startup sequence. A clean install has not been replayed here.
 
-Use Windows 11 with virtualization enabled, WSL 2, a Kali distribution and a Docker engine reachable from the chosen Linux shell. From PowerShell, check the distribution and WSL version with `wsl --list --verbose`. In Kali, run the following before installing the stack.
+## 1. Prepare Windows and WSL 2
 
-~~~sh
-docker version
-docker compose version
-docker context show
-free -h
-df -h .
+Budget at least 4 CPU cores, 8 GB RAM and 50 GB storage for the single-node stack. Leave room for Windows, Docker Desktop and Kali. Enable hardware virtualization and install Docker Desktop with its Linux WSL 2 backend. Keep the stack local to a trusted lab network.
+
+Run in elevated Windows PowerShell. Skip already installed distributions. Restart when prompted and complete each distribution's first-run Linux account setup.
+
+~~~powershell
+wsl --install -d Ubuntu-24.04
+wsl --install -d kali-linux
+wsl --update
+wsl --list --verbose
 ~~~
 
-Confirm both the client and server respond. If only the client responds, check the engine and selected context. Avoid running two competing copies of the stack.
+Both distributions should show version 2. If an existing distro reports 1, back it up first, then use `wsl --set-version kali-linux 2` or the corresponding Ubuntu name. Match the launcher variables to the registered names.
 
-## 2. Start the central components
+### Kali endpoint
 
-Follow the [Wazuh single-node Docker guide](https://documentation.wazuh.com/current/deployment-options/docker/wazuh-container.html). Choose a release compatible with the agents, review its resource requirements and use the matching Compose files. Generate certificates per that release and keep credentials outside version control. For an existing installation, reuse its certificates and volumes.
+Open `wsl -d kali-linux`. Run `ps -p 1 -o comm=`. If it does not return `systemd`, merge the following into `/etc/wsl.conf` with `sudoedit /etc/wsl.conf`, preserving other sections.
 
-From its single-node directory, validate the project and start only a prepared deployment.
+~~~ini
+[boot]
+systemd=true
+~~~
 
-~~~sh
+Save work in Kali, exit, run `wsl --terminate kali-linux` in Windows and reopen Kali. Verify PID 1 again. Run `sudo apt update`. The agent will be installed in step 4.
+
+### Ubuntu Docker host
+
+In Docker Desktop enable **Settings → Resources → WSL Integration → Ubuntu-24.04**. Apply changes, then open `wsl -d Ubuntu-24.04`. This layout uses Docker Desktop's engine. Avoid installing another daemon inside Kali for this stack.
+
+~~~bash
+sudo apt update
+sudo apt install -y git curl ca-certificates
+docker version
+docker compose version
+docker info
+sysctl vm.max_map_count
+~~~
+
+Confirm Docker reports both client and server. The indexer needs vm.max_map_count of at least 262144 on the engine host. If lower, follow the Docker host guidance below and recheck after restarting the engine. Changing only an unrelated distro may leave the engine unchanged.
+
+## 2. Prepare a fresh single-node deployment
+
+In the Ubuntu user's Linux home directory, separate from this portfolio repository, run the following **once**.
+
+~~~bash
+cd ~
+git clone --branch v5.0.0 --depth 1 https://github.com/wazuh/wazuh-docker.git
+cd ~/wazuh-docker/single-node
+curl -fsS -o wazuh-certs-tool.sh https://packages.wazuh.com/production/5.x/installation-assistant/wazuh-certs-tool-5.0.0.sh
+~~~
+
+Review the downloaded tool and the pinned release instructions. On a fresh deployment create `config.yml` in this folder using the single-node identities below. Preserve any existing configuration and CA on a running installation.
+
+~~~yaml
+nodes:
+  indexer:
+    - name: wazuh.indexer
+      dns: "wazuh.indexer"
+  manager:
+    - name: wazuh.manager
+      dns: "wazuh.manager"
+  dashboard:
+    - name: wazuh.dashboard
+      dns: "wazuh.dashboard"
+~~~
+
+Choose a stable Docker host address reachable from Windows and Kali on TCP 1517. Test from both clients after startup. A localhost dashboard on Windows does not guarantee that Kali can use the same address. Use the agent-facing IP for the certificate and enrollment token.
+
+~~~bash
+read -rp "Docker host IP reachable by both agents: " LAB_IP
+test -n "$LAB_IP" && sudo bash ../tools/utils/deployment/certificates-conf.sh --cert --copy --priv --agent-san "$LAB_IP"
+~~~
+
+Back up `wazuh-ca/` privately. Never commit the CA key, credentials, registration tokens, agent keys or raw service logs. Keep the release's credential files under `config/credentials/` private. If required files are missing, check the release instructions before starting Compose.
+
+## 3. Start and verify services
+
+~~~bash
+cd ~/wazuh-docker/single-node
 docker compose config --services
 docker compose up -d
 docker compose ps
+docker compose logs --tail 40 wazuh.dashboard
 ~~~
 
-Check manager, indexer and dashboard health. Open the dashboard using the configured HTTPS address and trusted certificate. The captured lab used localhost. Inspect service logs locally if an indexer fails to start. Remove secrets before sharing excerpts.
+Wait for indexer, manager and dashboard health checks. Resolve certificate or mount errors before enrollment. Open the configured HTTPS dashboard on TCP 443. The original launcher opens `https://localhost`. For certificate validation use a matching DNS name and the verified lab CA. The admin credential is in `config/credentials/indexer.env`. Do not paste it into screenshots or this repository.
 
-## 3. Enroll the endpoints
+## 4. Enroll two endpoints
 
-Open **Agents summary → Deploy new agent**. Select the endpoint platform and architecture. Use a manager address reachable from that endpoint and a distinct agent name. Use the installation instructions and enrollment credentials generated for that deployment. Repeat for Kali from its Linux shell. See [enrollment requirements](https://documentation.wazuh.com/current/user-manual/agent/agent-enrollment/requirements.html). Existing active agents need no repeat enrollment.
+In Ubuntu, generate a separate short-lived, one-use token for each new endpoint. Use the same LAB_IP from certificate generation. If the shell changed, set LAB_IP again first.
 
-- Windows — run [Verify-Windows.ps1](Verify-Windows.ps1) from PowerShell. Review the service status and recent Sysmon event metadata.
-- Kali — run `systemctl is-active wazuh-agent` if systemd is enabled. Otherwise inspect the agent through the service manager installed in that distribution.
-- Dashboard — confirm each endpoint appears once, with the intended OS and an active connection. Agent health alone cannot prove log coverage.
+~~~bash
+cd ~/wazuh-docker/single-node
+docker compose exec wazuh.manager /var/wazuh-manager/bin/wazuh-manager-authd --create-enrollment-token --address "${LAB_IP:?Set the agent-facing IP first}" --max-uses 1 --ttl 1h
+~~~
 
-## 4. Validate collection
+**Windows 11** — In **Agents summary → Deploy new agent**, choose the Windows package matching the host architecture. Install the signed agent with the generated enrollment instructions and a unique name. Use its enrollment interface for the Windows token. Start WazuhSvc if necessary. Run `Get-Service WazuhSvc,Sysmon64` and check the Windows row in the dashboard.
 
-1. Check the Windows agent configuration for the Microsoft-Windows-Sysmon/Operational channel. Compare a recent local record with Threat Hunting using host, time, provider and event ID. Forwarding remains unverified in this capture.
-2. Under File Integrity Monitoring, check Inventory first. In Findings, open a row and compare event.created, @timestamp, event.reason and the rule. Use the [case study](CASE.md) for a worked example.
-3. In Configuration Assessment, compare each policy with the endpoint edition. Record passed, failed and excluded checks separately.
-4. In Malware Detection, distinguish DNS matches from process hashes. Verify the underlying process and provenance before assigning an incident status.
+**Kali WSL** — Download the matching Wazuh 5 DEB using the [Linux agent guide](https://documentation.wazuh.com/current/installation-guide/wazuh-agent/wazuh-agent-package-linux.html). Verify its architecture with `dpkg --print-architecture`. From a directory with just that verified agent package, run in Bash with a fresh token.
 
-## 5. Troubleshoot
+~~~bash
+sudo -v
+read -rsp "Kali enrollment token: " TOKEN
+echo
+sudo WAZUH_ENROLLMENT_TOKEN="$TOKEN" WAZUH_AGENT_NAME="Kali-WSL" dpkg -i ./wazuh-agent_*.deb
+unset TOKEN
+sudo systemctl daemon-reload
+sudo systemctl enable --now wazuh-agent
+systemctl is-active wazuh-agent
+~~~
+
+Verify two distinct active rows in [Agents summary](assets/02-agents.png). A running service alone cannot confirm enrollment. Reuse the existing identity when restarting an enrolled agent.
+
+## Daily startup
+
+1. Download the repository from **Code → Download ZIP** and extract it. Keep [Start-Wazuh-Lab.bat](Start-Wazuh-Lab.bat) and [Start-Wazuh-Lab.ps1](Start-Wazuh-Lab.ps1) together in a trusted folder. Review both before granting elevation. Only launch a Compose project you control.
+2. The shared script resolves the default Ubuntu user's home and expects `~/wazuh-docker/single-node`. Inspect `$UbuntuDistro`, `$KaliDistro`, `$UbuntuProject`, `$Containers` and `$DashboardUrl` for local differences. The CHANGE_ME value triggers automatic discovery. Compare expected names with `docker compose ps`.
+3. Double-click the BAT and approve the Windows elevation prompt if you trust the files. Docker Desktop starts if needed. The script checks Docker readiness, runs Compose, polls container health, checks the Windows service, starts the Kali agent and opens the default browser.
+4. Review `Wazuh-Startup.log` alongside the scripts. Docker and container polling each allow 60 attempts five seconds apart. A container timeout still opens the dashboard for diagnosis. A missing Windows service or inactive Kali agent can produce a warning. Verify both agent rows before calling startup successful.
+
+The published copy removes the personal home path and the execution-policy override. Follow local script signing policy if PowerShell blocks it. [Original run](startup-evidence.txt) documents a warm start on 21 December. The portable variant passed syntax checks only.
+
+## Verification and shutdown
+
+Run [Verify-Windows.ps1](Verify-Windows.ps1). If Sysmon is installed, compare a local provider, host, timestamp and event ID with Threat Hunting. The original check lacked permission to read the Sysmon channel. Use [CASE.md](CASE.md) for a verified FIM example and [DETECTIONS.md](DETECTIONS.md) for the offline exercise.
+
+To pause central services without removing volumes, run `docker compose stop` in the Ubuntu single-node directory. Agents may remain running. Avoid deleting volumes when troubleshooting.
 
 | Symptom | First check |
-| --- | --- |
-| Docker Desktop pipe unavailable | Check the engine used by the actual WSL project before assuming the manager is offline. |
-| Agent disconnected | Compare the configured manager address, enrollment state and clock with a working endpoint. |
-| Missing results | Clear stale filters and check the time zone, scope and last scan time. |
-| Sysmon access denied | Record the evidence gap and have an authorized analyst inspect the channel. |
-| SCA score differs | Compare policy versions and exclude N/A checks from the denominator. |
+|---|---|
+| No Docker server | Confirm Docker Desktop is running and Ubuntu integration is enabled. Test docker info inside Ubuntu. |
+| Kali service manager unavailable | Verify PID 1 and restart Kali after saving wsl.conf. |
+| Dashboard unavailable | Inspect dashboard health and logs, TCP 443 conflicts and certificate names. |
+| Enrollment rejected | Verify agent-facing address, TCP 1517, certificate SAN, token lifetime and remaining uses. |
+| FIM shows no events | Check the monitored scope, most recent scan and dashboard time range. |
+| Unexpected score | Compare benchmark edition and remove N/A checks from the denominator. |
+
+## Reference documentation
+
+[WSL installation](https://learn.microsoft.com/en-us/windows/wsl/install) · [systemd on WSL](https://learn.microsoft.com/en-us/windows/wsl/systemd) · [Docker Desktop WSL](https://docs.docker.com/desktop/features/wsl/) · [Wazuh Docker deployment](https://documentation.wazuh.com/current/deployment-options/docker/wazuh-container.html) · [Wazuh enrollment](https://documentation.wazuh.com/current/user-manual/agent/agent-enrollment/requirements.html)
+
+These links track current documentation. Check the release number before applying instructions to a pinned lab.

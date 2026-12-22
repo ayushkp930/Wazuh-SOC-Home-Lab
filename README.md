@@ -1,53 +1,118 @@
+<div align="center">
+
 # Wazuh SOC Home Lab
 
-**Windows 11 + Kali Linux on WSL · Wazuh agents 5.0.0 · 21 December 2026**
+**Windows 11 · Ubuntu 24.04 · Kali Linux · WSL 2 · Docker Desktop**
 
-I built a two-endpoint lab to practice security monitoring and alert triage. I traced a Windows registry deletion from the fleet overview to the Wazuh rule and its MITRE ATT&CK mappings.
+[![Wazuh agents](https://img.shields.io/badge/Wazuh_agents-5.0.0-1769aa?style=flat-square)](assets/02-agents.png)
+[![Endpoints](https://img.shields.io/badge/Endpoints-2_active-087f69?style=flat-square)](assets/01-overview.png)
+[![Rule replay](https://img.shields.io/badge/Offline_rule_tests-6_passed-087f69?style=flat-square)](DETECTIONS.md)
+[![Case status](https://img.shields.io/badge/Registry_case-open-b45309?style=flat-square)](CASE.md)
 
-## Video walkthrough
+[Build the lab](SETUP.md) · [One-click startup](#one-click-startup) · [Detection lab](DETECTIONS.md) · [Investigation](CASE.md) · [Evidence](assets/)
+
+</div>
+
+I built this home lab to answer a practical SOC question. **When a Windows service registry key disappears, what can I prove from the alert?** I used Wazuh to trace one finding from a fleet of two endpoints to its underlying fields, then wrote a detection exercise to test which events should match.
+
+## Watch the investigation
 
 https://github.com/user-attachments/assets/a0ac889f-1a22-4862-8d96-a974a56a2674
 
-[Watch the 60-second demo · MP4, 1080p](assets/walkthrough.mp4)
+[Open the 1080p MP4](assets/walkthrough.mp4) · 60 seconds · Six captioned dashboard captures with instrumental audio
 
-Six captioned dashboard captures follow the investigation from fleet health to rule mapping. The soundtrack is instrumental. Browser controls and identifying details are cropped or masked.
+## What makes this lab different
 
-[Windows service status](services.txt) · [Setup and verification](SETUP.md) · [Registry investigation](CASE.md) · [Health check](Verify-Windows.ps1)
+| Feature | What I built or observed | Evidence |
+|---|---|---|
+| One-click startup | One Windows entry point coordinates Docker, Ubuntu, Kali, both agents and the browser. | [79-second warm start](startup-evidence.txt) |
+| Two operating systems | Windows runs alongside a monitored Kali WSL instance. Ubuntu hosts the Compose project. | [Agent inventory](assets/02-agents.png) |
+| Evidence-based triage | I separated the scheduled scan time from the unknown deletion time and kept attribution open. | [Case timeline](CASE.md) |
+| Detection engineering | A custom HKLM deletion rule ships with one positive and five negative test cases. | [Offline replay](replay.py) |
+| Benchmark review | The Windows Enterprise benchmark was applied to a Home endpoint. I flagged applicability before recommending changes. | [Policy breakdown](assets/10-sca.png) |
 
-## Lab architecture
+## Architecture
 
 ~~~mermaid
 flowchart TD
-  W[Windows 11 agent] --> M[Wazuh manager]
-  K[Kali WSL agent] --> M
-  M --> I[Indexer]
-  I --> D[Wazuh dashboard]
-  D --> F[File integrity findings]
-  D --> S[Configuration assessment]
-  D --> T[Indicator review]
+  B["Windows desktop launcher"] --> U["Ubuntu 24.04 WSL · Compose"]
+  U --> D["Docker Desktop · single node"]
+  D --> M["Wazuh manager"]
+  W["Windows 11 agent"] --> M
+  K["Kali WSL agent"] --> M
+  M --> I["Wazuh indexer"]
+  I --> V["Dashboard · HTTPS"]
 ~~~
 
-The diagram shows the logical single-node design. The captures document endpoint health and findings. The underlying container configuration was unavailable for inspection.
+The launcher starts the stack through Ubuntu's Docker Desktop integration. Kali is a monitored endpoint. Sysmon runs on Windows, but forwarding its records to Wazuh still needs an end-to-end check.
 
-## Evidence and interpretation
+## Build it on Windows 11
 
-| Dashboard view | Observation |
-| --- | --- |
-| [Fleet overview](assets/01-overview.png) | 2 active agents. Over 24 hours, 0 critical, 11 high, 250 medium, 42 low and 210 informational findings. |
-| [Agent inventory](assets/02-agents.png) | Windows 11 Home Single Language and Kali GNU/Linux 2026.4, both active. |
-| [Endpoint baseline](assets/03-overview.png) | 7,268 monitored files. 200 checks passed, 444 failed and 28 were N/A. The score is 200 / 644 = 31.056%. |
-| [File inventory](assets/04-fim.png) | Docker-related files and /etc/resolv.conf share a last-modified time of 21:06:53. |
-| [FIM findings](assets/05-changes.png) | 251 hits in the selected window. Visible rows show medium-severity registry deletions at 21:08:23 on agent 001. |
-| [ATT&CK](assets/06-mitre.png) | Modify Registry appears among the leading techniques across the fleet. |
+**First installation** · Reserve 4 CPU cores, 8 GB RAM and 50 GB disk for the single-node stack, plus host resources. Skip distributions you already have.
 
-## What I investigated
+~~~powershell
+wsl --install -d Ubuntu-24.04
+wsl --install -d kali-linux
+wsl --list --verbose
+~~~
 
-I traced one medium-severity Windows registry deletion to a scheduled integrity check. Wazuh tagged the rule with T1112 and T1070. The process and user responsible remain unknown.
+1. Complete first-run account setup in both distributions. Verify WSL version 2. Enable Ubuntu integration in Docker Desktop.
+2. **Kali WSL** — Run `ps -p 1 -o comm=`. If systemd is absent, merge `systemd=true` under `[boot]` in `/etc/wsl.conf`, save work and restart Kali. [Kali instructions](SETUP.md#kali-endpoint)
+3. **Ubuntu WSL** — Clone Wazuh Docker v5.0.0 under your Linux home. Prepare the single-node certificates and credentials before running `docker compose up -d`. Check all three services with `docker compose ps`.
+4. **Enroll both endpoints** — Use a separate one-use token for each agent. Verify `Get-Service WazuhSvc` in Windows and `systemctl is-active wazuh-agent` in Kali. Confirm both endpoints in Agents summary.
 
-![Wazuh rule and MITRE tags](assets/09-tags.png)
+**[Full installation guide →](SETUP.md)** Includes certificate setup, enrollment commands, troubleshooting and shutdown.
 
-[Read the event timeline and triage decision](CASE.md) · [Review benchmark results](assets/10-sca.png) · [Inspect IOC matches](assets/11-ioc.png)
+## One-click startup
 
-## Evidence limits
+After installation, extract the repository, keep both launcher files together and double-click **[Start-Wazuh-Lab.bat](Start-Wazuh-Lab.bat)**. Review the [PowerShell script](Start-Wazuh-Lab.ps1) before approving elevation. It discovers the default Ubuntu home and expects `~/wazuh-docker/single-node`.
 
-Windows reported both WazuhSvc and Sysmon64 running with automatic startup. Local Sysmon event access was restricted. End-to-end Sysmon forwarding, custom detection rules, external API integrations and automatic response were not demonstrated. The walkthrough is an edited sequence of real screenshots. No attack was staged.
+| Elapsed | Original run on 21 December 2026 |
+|---|---|
+| 00:00 | Docker Desktop already running |
+| 00:02 | Ubuntu reports the engine ready and Compose starts |
+| 01:18 | Indexer, manager and dashboard report healthy. Windows agent is running. |
+| 01:19 | Kali agent reports active and the launcher requests the dashboard in the default browser. |
+
+[Sanitized startup log](startup-evidence.txt) · [Launcher settings and timeout behavior](SETUP.md#daily-startup) · [Windows service proof](services.txt)
+
+The original run used a machine-specific path. The portable version passed syntax validation. A fresh WSL launch remains unverified.
+
+## Detection lab
+
+**Question** · Which integrity observations represent a machine-wide registry deletion?
+
+[registry-deletion.yml](registry-deletion.yml) matches `wazuh.fim` events with category `registry`, action `deleted` and hive `HKLM`. Run `python replay.py` from the project root to test the field selection without changing Windows.
+
+| Expected match | Expected exclusions |
+|---|---|
+| HKLM deletion | Modification, HKCU, file deletion, unrelated dataset, missing hive |
+
+All six synthetic checks passed locally. This experimental rule has not been deployed. The recorded case came from Wazuh's built-in rule. [Review the test procedure →](DETECTIONS.md)
+
+## Investigation · Windows registry deletion
+
+![Rule-level technique mappings from the captured finding](assets/09-tags.png)
+
+One medium-severity finding in a window of **251 FIM hits** involved a service's Security subkey. Wazuh mapped it to **T1112** and **T1070**. The scan identified a missing key. The initiating process and account remain unknown. [Read the triage decision →](CASE.md)
+
+<details>
+<summary><strong>Dashboard evidence · 21 December 2026</strong></summary>
+
+![Fleet overview and finding counts](assets/01-overview.png)
+
+| View | Captured result |
+|---|---|
+| [Fleet](assets/01-overview.png) | 2 active agents. In 24 hours, 0 critical, 11 high, 250 medium, 42 low and 210 informational findings. |
+| [Integrity coverage](assets/03-overview.png) | 7,268 monitored files |
+| [Modified files](assets/04-fim.png) | Several Linux files share a timestamp. No causal link to the Windows event was established. |
+| [Findings](assets/05-changes.png) | Registry deletion cluster on agent 001 |
+| [ATT&CK overview](assets/06-mitre.png) | Fleet-wide tactics and techniques |
+| [Assessment](assets/10-sca.png) | 200 passed, 444 failed, 28 N/A. Score 31.056% across 644 applicable checks. |
+| [Indicators](assets/11-ioc.png) | Two DNS matches and one process hash match require separate investigation. |
+
+</details>
+
+[Windows health check](Verify-Windows.ps1) · [Media checksums](SHA256SUMS.txt) · [All evidence](assets/)
+
+**Next validation steps** · Confirm Sysmon forwarding, validate the custom rule in Wazuh Test and repeat startup after a cold boot. No automatic containment or confirmed compromise is claimed.

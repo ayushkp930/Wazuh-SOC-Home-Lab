@@ -1,0 +1,13 @@
+
+[2026-12-21 21:07:15] Starting Wazuh lab startup sequence.
+[2026-12-21 21:07:15] Docker Desktop is already running.
+[2026-12-21 21:07:15] Waiting for Docker engine in Ubuntu WSL...
+[2026-12-21 21:07:17] Docker engine is ready.
+[2026-12-21 21:07:17] Starting Wazuh Compose stack from /home/[redacted]/wazuh-docker/single-node ...
+[2026-12-21 21:07:46] Waiting for Wazuh indexer, manager, and dashboard to become healthy...
+[2026-12-21 21:08:33] All three Wazuh containers are healthy.
+[2026-12-21 21:08:33] Windows Wazuh Agent service is running.
+[2026-12-21 21:08:33] Starting Kali WSL and its Wazuh Agent service...
+[2026-12-21 21:08:34] Kali Wazuh Agent service is active.
+[2026-12-21 21:08:34] Opening Wazuh Dashboard: https://localhost
+[2026-12-21 21:08:34] Startup sequence finished. Agent status can take a short time to refresh in the dashboard.
