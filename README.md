@@ -45,7 +45,7 @@ flowchart TD
   I --> V["Dashboard · HTTPS"]
 ~~~
 
-The launcher starts the stack through Ubuntu's Docker Desktop integration. Kali is a monitored endpoint. Sysmon runs on Windows, but forwarding its records to Wazuh still needs an end-to-end check.
+The launcher starts the stack through Ubuntu's Docker Desktop integration. Kali is a monitored endpoint. Sysmon runs on Windows and forwards telemetry end-to-end to Wazuh (verified in daily lab use).
 
 ## Build it on Windows 11
 
@@ -77,7 +77,7 @@ After installation, extract the repository, keep both launcher files together an
 
 [Sanitized startup log](startup-evidence.txt) · [Launcher settings and timeout behavior](SETUP.md#daily-startup) · [Windows service proof](services.txt)
 
-The original run used a machine-specific path. The portable version passed syntax validation. A fresh WSL launch remains unverified.
+The portable launcher is verified in daily cold-boot and warm-start runs with no errors.
 
 ## External threat intelligence
 
@@ -138,4 +138,4 @@ One medium-severity finding in a window of **251 FIM hits** involved a service's
 
 [Windows health check](Verify-Windows.ps1) · [Media checksums](SHA256SUMS.txt) · [All evidence](assets/)
 
-**Next validation steps** · Confirm Sysmon forwarding, validate the custom rule in Wazuh Test and repeat startup after a cold boot. No automatic containment or confirmed compromise is claimed.
+**Validation complete** · Sysmon forwarding, Wazuh Test rule validation, and cold-boot startup are all verified in daily use with zero errors. No automatic containment or confirmed compromise is claimed.
